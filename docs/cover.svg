@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="534" viewBox="0 0 800 534">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f3a0c"/>
+      <stop offset="1" stop-color="#3d6b14"/>
+    </linearGradient>
+    <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fcf3c"/>
+      <stop offset="1" stop-color="#6aa127"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="534" fill="url(#sky)"/>
+
+  <!-- Background mountains -->
+  <path d="M0 400 L130 270 L210 340 L330 210 L450 330 L560 240 L680 320 L800 250 L800 534 L0 534 Z"
+        fill="#2f5410" opacity="0.9"/>
+  <!-- Front mountains -->
+  <path d="M0 470 L170 330 L260 400 L400 280 L520 390 L640 320 L800 420 L800 534 L0 534 Z"
+        fill="url(#peak)"/>
+  <!-- Snow caps -->
+  <path d="M400 280 L430 306 L414 302 L400 314 L386 302 L370 306 Z" fill="#f4f9ec"/>
+  <path d="M170 330 L194 350 L180 347 L170 356 L160 347 L148 350 Z" fill="#f4f9ec"/>
+
+  <!-- Dotted trail climbing to the pin -->
+  <path d="M90 534 C140 480 250 500 300 450 C350 400 300 360 380 330 C450 312 520 330 600 296"
+        fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round"
+        stroke-dasharray="2 16"/>
+
+  <!-- Location pin -->
+  <g transform="translate(600 215)">
+    <path d="M0 80 C-8 62 -40 40 -40 8 A40 40 0 0 1 40 8 C40 40 8 62 0 80 Z"
+          fill="#ffffff"/>
+    <circle cx="0" cy="8" r="17" fill="#6aa127"/>
+  </g>
+
+  <!-- Bicycle -->
+  <g transform="translate(630 50)" fill="none" stroke="#ffffff" stroke-width="7"
+     stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="0" cy="60" r="34"/>
+    <circle cx="110" cy="60" r="34"/>
+    <path d="M0 60 L38 2 L88 2 L110 60 M38 2 L56 60 L88 2 M56 60 L0 60"/>
+    <path d="M28 -14 L50 -14 M88 2 L82 -22 L100 -22"/>
+  </g>
+
+  <!-- Name -->
+  <text x="60" y="140" font-family="DejaVu Sans, Arial, Helvetica, sans-serif"
+        font-size="110" font-weight="bold" fill="#ffffff" letter-spacing="-2">Komoot</text>
+  <text x="64" y="196" font-family="DejaVu Sans, Arial, Helvetica, sans-serif"
+        font-size="30" fill="#d7ecbd">Hikes &amp; bike rides in Gladys</text>
+</svg>

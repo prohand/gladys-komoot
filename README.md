@@ -1,8 +1,8 @@
 # Komoot
 
-Randonnées et sorties vélo
+Your Komoot hikes and bike rides in Gladys: the last recorded tour, the distance of the week, the month and the year, scene triggers on new tours, scene actions and a dashboard widget.
 
-_Intégration Komoot pour Gladys Assistant._
+_Vos randonnées et sorties vélo Komoot dans Gladys._
 
 An external integration for [Gladys Assistant](https://gladysassistant.com), built with the official SDK [`@gladysassistant/integration-sdk`](https://github.com/GladysAssistant/integration-sdk-js) (`^0.16.1`), from the [official JavaScript template](https://github.com/GladysAssistant/integration-template-js).
 
