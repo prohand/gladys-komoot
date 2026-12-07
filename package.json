@@ -2,7 +2,7 @@
   "name": "gladys-komoot",
   "version": "1.0.0",
   "private": true,
-  "description": "Official starter template to build an external integration for Gladys Assistant with the JavaScript SDK.",
+  "description": "Komoot integration for Gladys Assistant: hikes and bike rides, last tour and weekly/yearly totals.",
   "type": "module",
   "main": "index.js",
   "scripts": {

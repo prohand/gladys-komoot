@@ -1,41 +1,97 @@
 // -----------------------------------------------------------------------------
-// Scene actions (SDK v0.14+, Gladys 5.1+).
+// Scene actions (manifest `scene_actions`, SDK v0.14+, Gladys 5.1+).
 //
-// A scene action is an OPERATION a scene author places in a scene, with
-// parameters and a result: "identify this device", "take a snapshot", "clean
-// these rooms". Each one is declared in the manifest `scene_actions` field
-// (key, label, `fields` in the config_schema grammar, scalar `outputs`) and
-// handled here, keyed by that same `key`; index.js registers every entry with
-// `gladys.onSceneAction(key, ...)`.
+// Komoot is read-only for this integration: the actions refresh the data and
+// read it, so a scene can say "you rode 84 km this week" or gate on the last
+// tour. Each handler receives the RESOLVED fields (scene variables
+// substituted, defaults applied) and returns the declared `outputs` (scalars).
+// Throwing fails this action only: the scene logs it and goes on.
 //
-// Scene TRIGGERS are the other direction ("this happened"): they are fired by
-// the device that observes the event, see src/devices/motionSensor.js.
-//
-// The rules that matter:
-//   - `fields` arrive RESOLVED: scene variables substituted, defaults applied,
-//     validated by the core; a `"source": "devices"` field is the chosen
-//     device external_id;
-//   - resolve an object of the declared `outputs` (scalars only), readable by
-//     the following actions of the scene, or `undefined` for none. Keys not
-//     declared in the manifest are dropped by the core;
-//   - throwing fails THIS action only: the scene logs it and continues. A
-//     scene action is never a condition: return an output and let the scene
-//     author gate on it;
-//   - never fire a scene event as a consequence of a received action: a scene
-//     bound to that event would loop through the integration.
+// Never fire a scene event as a consequence of an action: a scene bound to
+// `tour_recorded` that runs `refresh_tours` would loop. A refresh run here
+// publishes the states but leaves the new tours unseen: the next poll fires
+// their triggers (see src/integration.js).
 // -----------------------------------------------------------------------------
 
 import { createLogger } from '@gladysassistant/integration-sdk';
-import { signalDevice } from './devices/index.js';
+import { tourEventData } from './triggers.js';
+import { PERIODS, activityOf, metersToKm, periodTotals, secondsToMinutes } from './stats.js';
 
 const logger = createLogger({ name: 'scenes' });
 
+// The `any` option of the activity selects (no filter).
+export const ANY_ACTIVITY = 'any';
+
+const matchesActivity = (tour, activity) =>
+  !activity || activity === ANY_ACTIVITY || activityOf(tour.sport) === activity;
+
+/** The snapshot of the tours, refreshed first when there is none yet. */
+async function currentSnapshot(integration) {
+  return integration.service.snapshot ?? (await integration.refresh()).snapshot;
+}
+
 export const SCENE_ACTIONS = {
-  // The ack is awaited under the action's `timeout_seconds` (15 s in the
-  // manifest), counted from the moment the scene reaches the action.
-  async identify_device(gladys, { fields, config }) {
-    logger.info(`Scene action identify_device <- ${fields.device}`);
-    const signalled = await signalDevice(gladys, fields.device, config);
-    return { signalled };
+  async refresh_tours(gladys, { integration }) {
+    logger.info('Scene action refresh_tours');
+    const { snapshot, newRecorded } = await integration.refresh();
+    const week = periodTotals(snapshot.recorded, PERIODS.WEEK, snapshot.refreshedAt);
+    const year = periodTotals(snapshot.recorded, PERIODS.YEAR, snapshot.refreshedAt);
+    return {
+      new_tours: newRecorded.length,
+      last_tour_name: snapshot.lastRecorded?.name ?? '',
+      last_tour_distance_km: snapshot.lastRecorded ? metersToKm(snapshot.lastRecorded.distance) : 0,
+      week_distance_km: metersToKm(week.distance),
+      year_distance_km: metersToKm(year.distance),
+    };
+  },
+
+  async get_last_tour(gladys, { fields, integration }) {
+    logger.info(`Scene action get_last_tour (${fields.activity ?? ANY_ACTIVITY})`);
+    const snapshot = await currentSnapshot(integration);
+    const candidates = snapshot.lastRecorded
+      ? [...snapshot.recorded, snapshot.lastRecorded]
+      : snapshot.recorded;
+    const tour = candidates.find((candidate) => matchesActivity(candidate, fields.activity));
+    if (!tour) {
+      // Not an error: the scene author gates on `found`.
+      return { found: false };
+    }
+    const {
+      activity,
+      sport,
+      name,
+      distance_km,
+      duration_minutes,
+      elevation_up,
+      average_speed,
+      date,
+      tour_url,
+    } = tourEventData(tour);
+    return {
+      found: true,
+      activity,
+      sport,
+      name,
+      distance_km,
+      duration_minutes,
+      elevation_up,
+      average_speed,
+      date,
+      tour_url,
+    };
+  },
+
+  async get_statistics(gladys, { fields, integration }) {
+    const period = Object.values(PERIODS).includes(fields.period) ? fields.period : PERIODS.WEEK;
+    logger.info(`Scene action get_statistics (${period}, ${fields.activity ?? ANY_ACTIVITY})`);
+    const snapshot = await currentSnapshot(integration);
+    const tours = snapshot.recorded.filter((tour) => matchesActivity(tour, fields.activity));
+    const totals = periodTotals(tours, period, snapshot.refreshedAt);
+    return {
+      tours: totals.tours,
+      distance_km: metersToKm(totals.distance),
+      duration_minutes: secondsToMinutes(totals.duration),
+      elevation_up: Math.round(totals.elevationUp),
+    };
   },
 };

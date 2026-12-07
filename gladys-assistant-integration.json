@@ -3,177 +3,937 @@
   "type": "device",
   "name": "Komoot",
   "description": {
-    "en": "Randonnées et sorties vélo",
-    "fr": "Intégration Komoot pour Gladys Assistant.",
-    "de": "Komoot-Integration für Gladys Assistant.",
-    "es": "Integración de Komoot para Gladys Assistant."
+    "en": "Your Komoot hikes and bike rides in Gladys: last tour, weekly and yearly totals.",
+    "fr": "Vos randonnées et sorties vélo Komoot dans Gladys : dernière sortie, bilans semaine et année.",
+    "de": "Deine Komoot-Wanderungen und Radtouren in Gladys: letzte Tour, Wochen- und Jahresbilanz.",
+    "es": "Tus rutas a pie y en bici de Komoot en Gladys: última ruta y totales semanales y anuales."
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/prohand/gladys-komoot:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/prohand/gladys-komoot/main/cover.png",
   "categories": ["leisure"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Komoot account",
+        "fr": "Votre compte Komoot",
+        "de": "Dein Komoot-Konto",
+        "es": "Tu cuenta de Komoot"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Enter the email and password you use to sign in to Komoot. The integration reads your recorded and planned tours, it never changes them. If you sign in with Google, Apple or Facebook, first set a Komoot password in your account settings.",
+        "fr": "Saisissez l'e-mail et le mot de passe de votre connexion Komoot. L'intégration lit vos sorties enregistrées et vos itinéraires planifiés, sans jamais les modifier. Si vous vous connectez avec Google, Apple ou Facebook, définissez d'abord un mot de passe Komoot dans les paramètres de votre compte.",
+        "de": "Gib die E-Mail und das Passwort deiner Komoot-Anmeldung ein. Die Integration liest deine aufgezeichneten und geplanten Touren, ohne sie je zu ändern. Wenn du dich mit Google, Apple oder Facebook anmeldest, lege zuerst in deinen Kontoeinstellungen ein Komoot-Passwort fest.",
+        "es": "Introduce el correo y la contraseña con los que inicias sesión en Komoot. La integración lee tus rutas registradas y planificadas, sin modificarlas nunca. Si inicias sesión con Google, Apple o Facebook, define primero una contraseña de Komoot en los ajustes de tu cuenta."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://account.komoot.com/account/details",
+          "label": {
+            "en": "Komoot account settings",
+            "fr": "Paramètres du compte Komoot",
+            "de": "Komoot-Kontoeinstellungen",
+            "es": "Ajustes de la cuenta de Komoot"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "Email",
+        "fr": "E-mail",
+        "de": "E-Mail",
+        "es": "Correo electrónico"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
+      "placeholder": {
+        "en": "e.g. jane@example.com",
+        "fr": "ex. marie@exemple.fr",
+        "de": "z. B. anna@beispiel.de",
+        "es": "p. ej. lucia@ejemplo.es"
+      },
       "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "default": ""
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
+      "required": true
     },
     {
       "key": "poll_frequency",
       "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "label": {
+        "en": "Refresh interval (s)",
+        "fr": "Intervalle de rafraîchissement (s)",
+        "de": "Aktualisierungsintervall (s)",
+        "es": "Intervalo de actualización (s)"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "How often your tours are read from Komoot, in seconds (5 minutes minimum).",
+        "fr": "Fréquence de lecture de vos sorties sur Komoot, en secondes (5 minutes minimum).",
+        "de": "Wie oft deine Touren von Komoot gelesen werden, in Sekunden (mindestens 5 Minuten).",
+        "es": "Cada cuánto se leen tus rutas de Komoot, en segundos (5 minutos como mínimo)."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": 900,
+      "min": 300,
+      "max": 86400
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "tour_recorded",
+      "label": {
+        "en": "New Komoot tour recorded",
+        "fr": "Nouvelle sortie Komoot enregistrée",
+        "de": "Neue Komoot-Tour aufgezeichnet",
+        "es": "Nueva ruta de Komoot registrada"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A hike, ride or run you recorded appeared on your Komoot account.",
+        "fr": "Une randonnée, une sortie vélo ou une course enregistrée est apparue sur votre compte Komoot.",
+        "de": "Eine aufgezeichnete Wanderung, Radtour oder Laufrunde ist in deinem Komoot-Konto erschienen.",
+        "es": "Una ruta a pie, en bici o de carrera que registraste apareció en tu cuenta de Komoot."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
+          "key": "activity",
           "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Activity",
+            "fr": "Activité",
+            "de": "Aktivität",
+            "es": "Actividad"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "hiking",
+              "label": {
+                "en": "Hiking",
+                "fr": "Randonnée",
+                "de": "Wandern",
+                "es": "Senderismo"
+              }
+            },
+            {
+              "value": "running",
+              "label": {
+                "en": "Running",
+                "fr": "Course à pied",
+                "de": "Laufen",
+                "es": "Correr"
+              }
+            },
+            {
+              "value": "cycling",
+              "label": {
+                "en": "Cycling",
+                "fr": "Vélo",
+                "de": "Radfahren",
+                "es": "Ciclismo"
+              }
+            },
+            {
+              "value": "mountain_biking",
+              "label": {
+                "en": "Mountain bike",
+                "fr": "VTT",
+                "de": "Mountainbike",
+                "es": "BTT"
+              }
+            },
+            {
+              "value": "road_cycling",
+              "label": {
+                "en": "Road cycling",
+                "fr": "Vélo de route",
+                "de": "Rennrad",
+                "es": "Ciclismo de ruta"
+              }
+            },
+            {
+              "value": "winter",
+              "label": {
+                "en": "Winter sports",
+                "fr": "Sports d'hiver",
+                "de": "Wintersport",
+                "es": "Deporte invernal"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Other",
+                "fr": "Autre",
+                "de": "Sonstiges",
+                "es": "Otro"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "name",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Tour name",
+            "fr": "Nom de la sortie",
+            "de": "Name der Tour",
+            "es": "Nombre de la ruta"
+          }
+        },
+        {
+          "key": "sport",
+          "type": "string",
+          "label": {
+            "en": "Komoot sport",
+            "fr": "Sport Komoot",
+            "de": "Komoot-Sportart",
+            "es": "Deporte de Komoot"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance (km)",
+            "fr": "Distance (km)",
+            "de": "Distanz (km)",
+            "es": "Distancia (km)"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (min)",
+            "fr": "Durée (min)",
+            "de": "Dauer (min)",
+            "es": "Duración (min)"
+          }
+        },
+        {
+          "key": "elevation_up",
+          "type": "number",
+          "label": {
+            "en": "Elevation gain (m)",
+            "fr": "Dénivelé positif (m)",
+            "de": "Aufstieg (m)",
+            "es": "Desnivel positivo (m)"
+          }
+        },
+        {
+          "key": "average_speed",
+          "type": "number",
+          "label": {
+            "en": "Average speed (km/h)",
+            "fr": "Vitesse moyenne (km/h)",
+            "de": "Durchschnittstempo (km/h)",
+            "es": "Velocidad media (km/h)"
+          }
+        },
+        {
+          "key": "date",
+          "type": "string",
+          "label": {
+            "en": "Date",
+            "fr": "Date",
+            "de": "Datum",
+            "es": "Fecha"
+          }
+        },
+        {
+          "key": "tour_url",
+          "type": "string",
+          "label": {
+            "en": "Tour link",
+            "fr": "Lien de la sortie",
+            "de": "Link zur Tour",
+            "es": "Enlace de la ruta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "tour_planned",
+      "label": {
+        "en": "New Komoot tour planned",
+        "fr": "Nouvel itinéraire Komoot planifié",
+        "de": "Neue Komoot-Tour geplant",
+        "es": "Nueva ruta de Komoot planificada"
+      },
+      "description": {
+        "en": "A tour was planned or saved on your Komoot account.",
+        "fr": "Un itinéraire a été planifié ou enregistré sur votre compte Komoot.",
+        "de": "In deinem Komoot-Konto wurde eine Tour geplant oder gespeichert.",
+        "es": "Se planificó o guardó una ruta en tu cuenta de Komoot."
+      },
+      "fields": [
+        {
+          "key": "activity",
+          "type": "multi_select",
+          "label": {
+            "en": "Activity",
+            "fr": "Activité",
+            "de": "Aktivität",
+            "es": "Actividad"
+          },
+          "options": [
+            {
+              "value": "hiking",
+              "label": {
+                "en": "Hiking",
+                "fr": "Randonnée",
+                "de": "Wandern",
+                "es": "Senderismo"
+              }
+            },
+            {
+              "value": "running",
+              "label": {
+                "en": "Running",
+                "fr": "Course à pied",
+                "de": "Laufen",
+                "es": "Correr"
+              }
+            },
+            {
+              "value": "cycling",
+              "label": {
+                "en": "Cycling",
+                "fr": "Vélo",
+                "de": "Radfahren",
+                "es": "Ciclismo"
+              }
+            },
+            {
+              "value": "mountain_biking",
+              "label": {
+                "en": "Mountain bike",
+                "fr": "VTT",
+                "de": "Mountainbike",
+                "es": "BTT"
+              }
+            },
+            {
+              "value": "road_cycling",
+              "label": {
+                "en": "Road cycling",
+                "fr": "Vélo de route",
+                "de": "Rennrad",
+                "es": "Ciclismo de ruta"
+              }
+            },
+            {
+              "value": "winter",
+              "label": {
+                "en": "Winter sports",
+                "fr": "Sports d'hiver",
+                "de": "Wintersport",
+                "es": "Deporte invernal"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Other",
+                "fr": "Autre",
+                "de": "Sonstiges",
+                "es": "Otro"
+              }
+            }
+          ]
+        }
+      ],
+      "variables": [
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Tour name",
+            "fr": "Nom de l'itinéraire",
+            "de": "Name der Tour",
+            "es": "Nombre de la ruta"
+          }
+        },
+        {
+          "key": "sport",
+          "type": "string",
+          "label": {
+            "en": "Komoot sport",
+            "fr": "Sport Komoot",
+            "de": "Komoot-Sportart",
+            "es": "Deporte de Komoot"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance (km)",
+            "fr": "Distance (km)",
+            "de": "Distanz (km)",
+            "es": "Distancia (km)"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Estimated duration (min)",
+            "fr": "Durée estimée (min)",
+            "de": "Geschätzte Dauer (min)",
+            "es": "Duración estimada (min)"
+          }
+        },
+        {
+          "key": "elevation_up",
+          "type": "number",
+          "label": {
+            "en": "Elevation gain (m)",
+            "fr": "Dénivelé positif (m)",
+            "de": "Aufstieg (m)",
+            "es": "Desnivel positivo (m)"
+          }
+        },
+        {
+          "key": "average_speed",
+          "type": "number",
+          "label": {
+            "en": "Estimated average speed (km/h)",
+            "fr": "Vitesse moyenne estimée (km/h)",
+            "de": "Geschätztes Durchschnittstempo (km/h)",
+            "es": "Velocidad media estimada (km/h)"
+          }
+        },
+        {
+          "key": "date",
+          "type": "string",
+          "label": {
+            "en": "Planning date",
+            "fr": "Date de planification",
+            "de": "Planungsdatum",
+            "es": "Fecha de planificación"
+          }
+        },
+        {
+          "key": "tour_url",
+          "type": "string",
+          "label": {
+            "en": "Tour link",
+            "fr": "Lien de l'itinéraire",
+            "de": "Link zur Tour",
+            "es": "Enlace de la ruta"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "refresh_tours",
+      "label": {
+        "en": "Refresh the Komoot tours",
+        "fr": "Rafraîchir les sorties Komoot",
+        "de": "Komoot-Touren aktualisieren",
+        "es": "Actualizar las rutas de Komoot"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Read your tours from Komoot now and update the device.",
+        "fr": "Lit vos sorties sur Komoot maintenant et met à jour l'appareil.",
+        "de": "Liest deine Touren jetzt von Komoot und aktualisiert das Gerät.",
+        "es": "Lee ahora tus rutas de Komoot y actualiza el dispositivo."
+      },
+      "timeout_seconds": 60,
+      "outputs": [
+        {
+          "key": "new_tours",
+          "type": "number",
+          "label": {
+            "en": "New recorded tours",
+            "fr": "Nouvelles sorties enregistrées",
+            "de": "Neue aufgezeichnete Touren",
+            "es": "Nuevas rutas registradas"
+          }
+        },
+        {
+          "key": "last_tour_name",
+          "type": "string",
+          "label": {
+            "en": "Last tour",
+            "fr": "Dernière sortie",
+            "de": "Letzte Tour",
+            "es": "Última ruta"
+          }
+        },
+        {
+          "key": "last_tour_distance_km",
+          "type": "number",
+          "label": {
+            "en": "Last tour distance (km)",
+            "fr": "Distance de la dernière sortie (km)",
+            "de": "Distanz der letzten Tour (km)",
+            "es": "Distancia de la última ruta (km)"
+          }
+        },
+        {
+          "key": "week_distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance this week (km)",
+            "fr": "Distance cette semaine (km)",
+            "de": "Distanz diese Woche (km)",
+            "es": "Distancia esta semana (km)"
+          }
+        },
+        {
+          "key": "year_distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance this year (km)",
+            "fr": "Distance cette année (km)",
+            "de": "Distanz dieses Jahr (km)",
+            "es": "Distancia este año (km)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_last_tour",
+      "label": {
+        "en": "Get the last Komoot tour",
+        "fr": "Lire la dernière sortie Komoot",
+        "de": "Letzte Komoot-Tour abrufen",
+        "es": "Obtener la última ruta de Komoot"
+      },
+      "description": {
+        "en": "Details of your last recorded tour, optionally of one activity.",
+        "fr": "Détails de votre dernière sortie enregistrée, éventuellement d'une seule activité.",
+        "de": "Details deiner letzten aufgezeichneten Tour, optional einer Aktivität.",
+        "es": "Detalles de tu última ruta registrada, opcionalmente de una actividad."
+      },
+      "timeout_seconds": 60,
       "fields": [
         {
-          "key": "device",
+          "key": "activity",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
+          "label": {
+            "en": "Activity",
+            "fr": "Activité",
+            "de": "Aktivität",
+            "es": "Actividad"
+          },
+          "required": false,
+          "default": "any",
+          "options": [
+            {
+              "value": "any",
+              "label": {
+                "en": "Any activity",
+                "fr": "Toutes les activités",
+                "de": "Alle Aktivitäten",
+                "es": "Cualquier actividad"
+              }
+            },
+            {
+              "value": "hiking",
+              "label": {
+                "en": "Hiking",
+                "fr": "Randonnée",
+                "de": "Wandern",
+                "es": "Senderismo"
+              }
+            },
+            {
+              "value": "running",
+              "label": {
+                "en": "Running",
+                "fr": "Course à pied",
+                "de": "Laufen",
+                "es": "Correr"
+              }
+            },
+            {
+              "value": "cycling",
+              "label": {
+                "en": "Cycling",
+                "fr": "Vélo",
+                "de": "Radfahren",
+                "es": "Ciclismo"
+              }
+            },
+            {
+              "value": "mountain_biking",
+              "label": {
+                "en": "Mountain bike",
+                "fr": "VTT",
+                "de": "Mountainbike",
+                "es": "BTT"
+              }
+            },
+            {
+              "value": "road_cycling",
+              "label": {
+                "en": "Road cycling",
+                "fr": "Vélo de route",
+                "de": "Rennrad",
+                "es": "Ciclismo de ruta"
+              }
+            },
+            {
+              "value": "winter",
+              "label": {
+                "en": "Winter sports",
+                "fr": "Sports d'hiver",
+                "de": "Wintersport",
+                "es": "Deporte invernal"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Other",
+                "fr": "Autre",
+                "de": "Sonstiges",
+                "es": "Otro"
+              }
+            }
+          ]
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "found",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Tour found",
+            "fr": "Sortie trouvée",
+            "de": "Tour gefunden",
+            "es": "Ruta encontrada"
+          }
+        },
+        {
+          "key": "name",
+          "type": "string",
+          "label": {
+            "en": "Tour name",
+            "fr": "Nom de la sortie",
+            "de": "Name der Tour",
+            "es": "Nombre de la ruta"
+          }
+        },
+        {
+          "key": "activity",
+          "type": "string",
+          "label": {
+            "en": "Activity",
+            "fr": "Activité",
+            "de": "Aktivität",
+            "es": "Actividad"
+          }
+        },
+        {
+          "key": "sport",
+          "type": "string",
+          "label": {
+            "en": "Komoot sport",
+            "fr": "Sport Komoot",
+            "de": "Komoot-Sportart",
+            "es": "Deporte de Komoot"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance (km)",
+            "fr": "Distance (km)",
+            "de": "Distanz (km)",
+            "es": "Distancia (km)"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (min)",
+            "fr": "Durée (min)",
+            "de": "Dauer (min)",
+            "es": "Duración (min)"
+          }
+        },
+        {
+          "key": "elevation_up",
+          "type": "number",
+          "label": {
+            "en": "Elevation gain (m)",
+            "fr": "Dénivelé positif (m)",
+            "de": "Aufstieg (m)",
+            "es": "Desnivel positivo (m)"
+          }
+        },
+        {
+          "key": "average_speed",
+          "type": "number",
+          "label": {
+            "en": "Average speed (km/h)",
+            "fr": "Vitesse moyenne (km/h)",
+            "de": "Durchschnittstempo (km/h)",
+            "es": "Velocidad media (km/h)"
+          }
+        },
+        {
+          "key": "date",
+          "type": "string",
+          "label": {
+            "en": "Date",
+            "fr": "Date",
+            "de": "Datum",
+            "es": "Fecha"
+          }
+        },
+        {
+          "key": "tour_url",
+          "type": "string",
+          "label": {
+            "en": "Tour link",
+            "fr": "Lien de la sortie",
+            "de": "Link zur Tour",
+            "es": "Enlace de la ruta"
+          }
+        }
+      ]
+    },
+    {
+      "key": "get_statistics",
+      "label": {
+        "en": "Get the Komoot statistics",
+        "fr": "Lire les statistiques Komoot",
+        "de": "Komoot-Statistik abrufen",
+        "es": "Obtener las estadísticas de Komoot"
+      },
+      "description": {
+        "en": "Tours, distance, time and elevation of the current week, month or year.",
+        "fr": "Sorties, distance, durée et dénivelé de la semaine, du mois ou de l'année en cours.",
+        "de": "Touren, Distanz, Zeit und Höhenmeter der laufenden Woche, des Monats oder des Jahres.",
+        "es": "Rutas, distancia, tiempo y desnivel de la semana, el mes o el año en curso."
+      },
+      "timeout_seconds": 60,
+      "fields": [
+        {
+          "key": "period",
+          "type": "select",
+          "label": {
+            "en": "Period",
+            "fr": "Période",
+            "de": "Zeitraum",
+            "es": "Periodo"
+          },
+          "required": true,
+          "default": "week",
+          "options": [
+            {
+              "value": "week",
+              "label": {
+                "en": "This week",
+                "fr": "Cette semaine",
+                "de": "Diese Woche",
+                "es": "Esta semana"
+              }
+            },
+            {
+              "value": "month",
+              "label": {
+                "en": "This month",
+                "fr": "Ce mois-ci",
+                "de": "Dieser Monat",
+                "es": "Este mes"
+              }
+            },
+            {
+              "value": "year",
+              "label": {
+                "en": "This year",
+                "fr": "Cette année",
+                "de": "Dieses Jahr",
+                "es": "Este año"
+              }
+            }
+          ]
+        },
+        {
+          "key": "activity",
+          "type": "select",
+          "label": {
+            "en": "Activity",
+            "fr": "Activité",
+            "de": "Aktivität",
+            "es": "Actividad"
+          },
+          "required": false,
+          "default": "any",
+          "options": [
+            {
+              "value": "any",
+              "label": {
+                "en": "Any activity",
+                "fr": "Toutes les activités",
+                "de": "Alle Aktivitäten",
+                "es": "Cualquier actividad"
+              }
+            },
+            {
+              "value": "hiking",
+              "label": {
+                "en": "Hiking",
+                "fr": "Randonnée",
+                "de": "Wandern",
+                "es": "Senderismo"
+              }
+            },
+            {
+              "value": "running",
+              "label": {
+                "en": "Running",
+                "fr": "Course à pied",
+                "de": "Laufen",
+                "es": "Correr"
+              }
+            },
+            {
+              "value": "cycling",
+              "label": {
+                "en": "Cycling",
+                "fr": "Vélo",
+                "de": "Radfahren",
+                "es": "Ciclismo"
+              }
+            },
+            {
+              "value": "mountain_biking",
+              "label": {
+                "en": "Mountain bike",
+                "fr": "VTT",
+                "de": "Mountainbike",
+                "es": "BTT"
+              }
+            },
+            {
+              "value": "road_cycling",
+              "label": {
+                "en": "Road cycling",
+                "fr": "Vélo de route",
+                "de": "Rennrad",
+                "es": "Ciclismo de ruta"
+              }
+            },
+            {
+              "value": "winter",
+              "label": {
+                "en": "Winter sports",
+                "fr": "Sports d'hiver",
+                "de": "Wintersport",
+                "es": "Deporte invernal"
+              }
+            },
+            {
+              "value": "other",
+              "label": {
+                "en": "Other",
+                "fr": "Autre",
+                "de": "Sonstiges",
+                "es": "Otro"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "tours",
+          "type": "number",
+          "label": {
+            "en": "Tours",
+            "fr": "Sorties",
+            "de": "Touren",
+            "es": "Rutas"
+          }
+        },
+        {
+          "key": "distance_km",
+          "type": "number",
+          "label": {
+            "en": "Distance (km)",
+            "fr": "Distance (km)",
+            "de": "Distanz (km)",
+            "es": "Distancia (km)"
+          }
+        },
+        {
+          "key": "duration_minutes",
+          "type": "number",
+          "label": {
+            "en": "Duration (min)",
+            "fr": "Durée (min)",
+            "de": "Dauer (min)",
+            "es": "Duración (min)"
+          }
+        },
+        {
+          "key": "elevation_up",
+          "type": "number",
+          "label": {
+            "en": "Elevation gain (m)",
+            "fr": "Dénivelé positif (m)",
+            "de": "Aufstieg (m)",
+            "es": "Desnivel positivo (m)"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "komoot_activity",
+      "label": {
+        "en": "Komoot activity",
+        "fr": "Activité Komoot",
+        "de": "Komoot-Aktivität",
+        "es": "Actividad de Komoot"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Distance of the week and the year, latest tours and a refresh button.",
+        "fr": "Distance de la semaine et de l'année, dernières sorties et bouton de rafraîchissement.",
+        "de": "Distanz der Woche und des Jahres, letzte Touren und eine Schaltfläche zum Aktualisieren.",
+        "es": "Distancia de la semana y del año, últimas rutas y un botón para actualizar."
+      },
+      "icon": "map",
+      "action_timeout_seconds": 30
     }
   ]
 }

@@ -24,7 +24,9 @@ once users can update.
 
 ## Scope
 
-In scope: the code of this repository and the Docker image it publishes.
+In scope: the code of this repository and the Docker image it publishes. The
+integration handles your Komoot email and password: a leak of them (in the
+logs, in `/data`, to another host than `api.komoot.de`) is a vulnerability.
 
 Out of scope: Gladys Assistant itself (report to
 [GladysAssistant/Gladys](https://github.com/GladysAssistant/Gladys/security)) and

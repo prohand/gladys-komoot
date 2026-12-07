@@ -1,77 +1,132 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { validateWidgetContent } from '@gladysassistant/integration-sdk';
-import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { buildDiscoveredDevices } from '../src/devices/index.js';
-import { simulateLanSession } from '../src/devices/plug.js';
-import { DEMO_STATUS_WIDGET, WIDGETS, refreshWidgets } from '../src/widgets.js';
-import { normalizeConfig } from '../src/config.js';
+import { createStore } from '../src/store.js';
+import { ACTIVITY_WIDGET, WIDGET_ACTIONS, buildActivityContent } from '../src/widgets.js';
+import { ACCOUNT, CREDENTIALS, NOW, apiTour, createFakeKomoot, setup, tour } from './helpers.js';
 
-const gladys = createFakeGladys();
-const config = normalizeConfig();
-const demoStatus = WIDGETS[DEMO_STATUS_WIDGET];
+const request = { settings: {}, language: 'fr', units: 'metric' };
 
-// What the SDK passes to onWidgetGet, plus the config index.js adds.
-const getContent = (cfg = config) =>
-  demoStatus.get(gladys, { settings: {}, language: 'en', units: 'metric', config: cfg });
+async function connected(options = {}) {
+  const env = setup({ store: createStore(null), ...options });
+  await env.gladys.connect();
+  return env;
+}
 
-test('the demo_status content is rendered exactly as sent', async () => {
-  // [] = nothing the core would drop, truncate or trim to the content budget.
-  assert.deepEqual(validateWidgetContent(await getContent()), []);
-});
+const ofType = (content, type) => content.components.filter((c) => c.type === type);
 
-test('the degraded plug connection content is valid too', async () => {
-  simulateLanSession(false);
-  try {
-    const content = await getContent();
-    assert.deepEqual(validateWidgetContent(content), []);
-    const status = content.components.find((component) => component.type === 'status');
-    assert.ok(
-      status.items.some((item) => item.color === 'warning'),
-      'degraded shows a warning',
-    );
-  } finally {
-    simulateLanSession(true);
-  }
-});
-
-test('the live tiles reference features the integration publishes', async () => {
-  const featureIds = new Set(
-    buildDiscoveredDevices(gladys, config).flatMap((device) =>
-      device.features.map((feature) => feature.external_id),
+test('the widget shows the totals, the latest tours and a refresh button', async () => {
+  const komoot = createFakeKomoot({
+    recorded: Array.from({ length: 8 }, (_, i) =>
+      apiTour({
+        name: `Sortie ${i}`,
+        distance: 12345,
+        date: new Date(2026, 5, 9 - i).toISOString(),
+      }),
     ),
-  );
-  const liveTiles = (await getContent()).components.filter((c) => c.device_feature);
-  assert.ok(liveTiles.length > 0, 'the template demonstrates a device-bound tile');
-  for (const tile of liveTiles) {
-    assert.ok(featureIds.has(tile.device_feature), `unknown feature ${tile.device_feature}`);
+  });
+  const { gladys } = await connected({ komoot });
+  const ack = await gladys.fake.widgetGet(ACTIVITY_WIDGET, request);
+  assert.equal(ack.success, true);
+  const { content } = ack.data;
+  // [] = rendered exactly as sent: nothing dropped, truncated or over budget.
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.equal(ofType(content, 'value').length, 4);
+  const [list] = ofType(content, 'card-list');
+  assert.equal(list.items.length, 5);
+  assert.equal(list.items[0].title, 'Sortie 0');
+  assert.match(list.items[0].links[0].url, /^https:\/\/www\.komoot\.com\/tour\//);
+  assert.match(list.items[0].subtitle.fr, /^12,3 km · 1 h 03 · ↑ 456 m$/);
+  const [button] = ofType(content, 'button');
+  assert.equal(button.action.key, WIDGET_ACTIONS.REFRESH);
+});
+
+test('every text of the widget is in the four languages', () => {
+  const content = buildActivityContent({
+    account: ACCOUNT,
+    recorded: [tour({ sport: 'skitour' })],
+    planned: [],
+    lastRecorded: null,
+    refreshedAt: NOW,
+  });
+  const texts = [];
+  JSON.stringify(content, (key, value) => {
+    if (value && typeof value === 'object' && 'en' in value) texts.push(value);
+    return value;
+  });
+  assert.ok(texts.length > 5);
+  for (const text of texts) {
+    for (const lang of ['en', 'fr', 'de', 'es']) {
+      assert.ok(text[lang], `missing ${lang} in ${JSON.stringify(text)}`);
+    }
   }
 });
 
-test('every button action of the content is handled and answers a short toast', async () => {
-  const buttons = (await getContent()).components.filter((c) => c.type === 'button' && c.action);
-  assert.ok(buttons.length > 0, 'the template demonstrates a widget action');
-  for (const { action } of buttons) {
-    const message = await demoStatus.action(gladys, {
-      actionKey: action.key,
-      params: action.params ?? {},
-      settings: {},
-      config,
-    });
-    assert.ok(message.en, 'the toast carries at least the mandatory `en` text');
-    assert.ok(message.en.length <= 200, 'toasts are capped at 200 characters');
+test('the widget follows the unit system of the user', () => {
+  const content = buildActivityContent(
+    {
+      account: ACCOUNT,
+      recorded: [tour({ date: new Date(2026, 5, 9).toISOString(), distance: 16093.44 })],
+      planned: [],
+      lastRecorded: null,
+      refreshedAt: NOW,
+    },
+    { units: 'us' },
+  );
+  const [week] = ofType(content, 'value');
+  assert.deepEqual([week.value, week.unit], [10, 'mi']);
+  assert.deepEqual(validateWidgetContent(content), []);
+});
+
+test('an account without tour gets a valid empty state', () => {
+  const content = buildActivityContent({
+    account: ACCOUNT,
+    recorded: [],
+    planned: [],
+    lastRecorded: null,
+    refreshedAt: NOW,
+  });
+  assert.deepEqual(validateWidgetContent(content), []);
+  assert.equal(ofType(content, 'card-list').length, 0);
+  assert.equal(ofType(content, 'text').length, 1);
+});
+
+test('without credentials, the widget says what to do', async () => {
+  const { gladys } = await connected({ config: {} });
+  const { data } = await gladys.fake.widgetGet(ACTIVITY_WIDGET, request);
+  assert.deepEqual(validateWidgetContent(data.content), []);
+  assert.match(data.content.components[0].text.fr, /configuration/);
+});
+
+test('with Komoot down, the widget explains instead of failing', async () => {
+  const komoot = createFakeKomoot();
+  komoot.fail = new Error('down');
+  const { gladys } = await connected({ komoot, config: CREDENTIALS });
+  const ack = await gladys.fake.widgetGet(ACTIVITY_WIDGET, request);
+  assert.equal(ack.success, true);
+  assert.deepEqual(validateWidgetContent(ack.data.content), []);
+  assert.match(ack.data.content.components[0].text.en, /unavailable/);
+});
+
+test('the refresh button refreshes Komoot and answers a short toast', async () => {
+  const komoot = createFakeKomoot();
+  const { gladys } = await connected({ komoot });
+  const calls = komoot.listCalls;
+  const ack = await gladys.fake.widgetAction(
+    ACTIVITY_WIDGET,
+    WIDGET_ACTIONS.REFRESH,
+    {},
+    { settings: {} },
+  );
+  assert.equal(ack.success, true);
+  assert.ok(komoot.listCalls > calls);
+  for (const text of Object.values(ack.data.message)) {
+    assert.ok(text.length <= 200);
   }
 });
 
 test('an unknown widget action fails, so the user sees the error', async () => {
-  await assert.rejects(
-    demoStatus.action(gladys, { actionKey: 'unknown', params: {}, settings: {}, config }),
-    /Unknown widget action/,
-  );
-});
-
-test('refreshWidgets nudges every widget', () => {
-  const fresh = createFakeGladys();
-  refreshWidgets(fresh);
-  assert.deepEqual(fresh.fake.widgetRefreshes, Object.keys(WIDGETS));
+  const { gladys } = await connected();
+  const ack = await gladys.fake.widgetAction(ACTIVITY_WIDGET, 'nope', {}, { settings: {} });
+  assert.equal(ack.success, false);
 });
